@@ -28,12 +28,19 @@ function handleMessage (message, sender, sendResponse) {
     try {
       const executeUserScript = new window.wrappedJSObject.Function("TARGET", "API", message.data);
       const returnValue = executeUserScript(window.TARGET, API);
-      // interpret every value even undefined or 0 as true (success) and only an explicit false as failure
-      return Promise.resolve(returnValue != false);
+      // Wait for asynchronous user scripts before determining command success.
+      // Interpret every resolved value except an explicit false as success.
+      return Promise.resolve(returnValue)
+        .then((value) => value !== false)
+        .catch((error) => {
+          console.error("User script execution failed.", error);
+          return false;
+        });
     }
     // catch CSP errors that prevent the user script from running
     // this allows to declare a fallback command via the multi purpose command
     catch(error) {
+      console.error("Unable to start user script.", error);
       return Promise.resolve(false);
     }
   }
@@ -81,6 +88,7 @@ function apiFunctionCallHandler (nameSpace, functionName, ...args) {
       resolve(cloneInto(value, window.wrappedJSObject));
     });
     value.catch((reason) => {
+      console.error(`User script API call failed: ${nameSpace}.${functionName}`, reason);
       reject(reason);
     });
   });

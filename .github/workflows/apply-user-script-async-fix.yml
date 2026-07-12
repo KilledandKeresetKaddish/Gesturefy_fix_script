@@ -1,0 +1,67 @@
+name: Apply user script async fix
+
+on:
+  push:
+    branches:
+      - agent/fix-user-script-async
+
+permissions:
+  contents: write
+
+jobs:
+  apply-fix:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/fix-user-script-async
+
+      - name: Patch source and generated bundle
+        shell: python
+        run: |
+          from pathlib import Path
+
+          old = '''      const returnValue = executeUserScript(window.TARGET, API);
+          // interpret every value even undefined or 0 as true (success) and only an explicit false as failure
+          return Promise.resolve(returnValue != false);
+'''
+
+          new = '''      const returnValue = executeUserScript(window.TARGET, API);
+          // Wait for asynchronous user scripts before determining command success.
+          // Interpret every resolved value except an explicit false as success.
+          return Promise.resolve(returnValue)
+            .then((value) => value !== false)
+            .catch((error) => {
+              console.error("User script execution failed.", error);
+              return false;
+            });
+'''
+
+          files = [
+            Path("src/core/helpers/user-script-runner.mjs"),
+            Path("src/core/bundle/content.bundle.js"),
+          ]
+
+          for path in files:
+            text = path.read_text(encoding="utf-8")
+            count = text.count(old)
+            if count != 1:
+              raise SystemExit(f"Expected exactly one target in {path}, found {count}")
+            path.write_text(text.replace(old, new), encoding="utf-8")
+
+          workflow = Path(".github/workflows/apply-user-script-async-fix.yml")
+          workflow.unlink()
+
+      - name: Validate JavaScript syntax
+        run: |
+          node --check src/core/bundle/content.bundle.js
+          node --check src/core/helpers/user-script-runner.mjs
+
+      - name: Commit generated fix
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/core/helpers/user-script-runner.mjs src/core/bundle/content.bundle.js .github/workflows/apply-user-script-async-fix.yml
+          git commit -m "Fix asynchronous user script result handling"
+          git push
