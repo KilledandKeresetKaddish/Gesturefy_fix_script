@@ -2303,8 +2303,9 @@ export async function SendMessageToOtherAddon (sender, data) {
 
 export async function ExecuteUserScript (sender, data) {
   const messageOptions = {};
+  const targetFrame = this.getSetting("targetFrame") ?? "sourceFrame";
 
-  switch (this.getSetting("targetFrame")) {
+  switch (targetFrame) {
     case "allFrames": break;
 
     case "topFrame":
@@ -2317,17 +2318,44 @@ export async function ExecuteUserScript (sender, data) {
     break;
   }
 
-  // sends a message to the user script controller
-  const isSuccessful = await browser.tabs.sendMessage(
-    sender.tab.id,
-    {
-      subject: "executeUserScript",
-      data: this.getSetting("userScript")
-    },
-    messageOptions
-  );
-  // confirm success
-  return isSuccessful;
+  const diagnostics = {
+    tabId: sender.tab.id,
+    targetFrame: targetFrame,
+    frameId: messageOptions.frameId ?? null
+  };
+  console.debug("[Gesturefy] Sending user script execution request:", diagnostics);
+
+  try {
+    // sends a message to the user script controller
+    const isSuccessful = await browser.tabs.sendMessage(
+      sender.tab.id,
+      {
+        subject: "executeUserScript",
+        data: this.getSetting("userScript")
+      },
+      messageOptions
+    );
+    console.debug("[Gesturefy] User script execution response received:", {
+      ...diagnostics,
+      isSuccessful: isSuccessful
+    });
+    // confirm success
+    return isSuccessful;
+  }
+  catch(error) {
+    const receivingEndDoesNotExist = error?.message ===
+      "Could not establish connection. Receiving end does not exist.";
+
+    console.error(
+      "[Gesturefy] Unable to send user script execution request:",
+      {
+        ...diagnostics,
+        receivingEndDoesNotExist: receivingEndDoesNotExist
+      },
+      error
+    );
+    return false;
+  }
 }
 
 

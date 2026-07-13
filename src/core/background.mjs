@@ -22,6 +22,8 @@ const MouseGestures = new Set();
 
 let RockerGestureLeft, RockerGestureRight, WheelGestureUp, WheelGestureDown;
 
+const BACKGROUND_API_CALL_RESPONSE_TYPE = "gesturefyBackgroundScriptAPICallResponse";
+
 
 /**
  * Updates the gesture objects and command objects on config changes
@@ -103,7 +105,7 @@ function handleMouseGestureCommandExecution (message, sender, sendResponse) {
   if (bestMatchingGesture) {
     const command = bestMatchingGesture.getCommand();
     // run command, apply the current sender object, pass the source data
-    command.execute(sender, message.data.contextData);
+    executeCommand(command, sender, message.data.contextData);
   }
 }
 
@@ -117,14 +119,27 @@ function handleSpecialGestureCommandExecution (message, sender, sendResponse) {
   // run command, pass the sender and source data
   switch (message.subject) {
     case "rockerLeft":
-      RockerGestureLeft.execute(sender, message.data); break;
+      executeCommand(RockerGestureLeft, sender, message.data); break;
     case "rockerRight":
-      RockerGestureRight.execute(sender, message.data); break;
+      executeCommand(RockerGestureRight, sender, message.data); break;
     case "wheelUp":
-      WheelGestureUp.execute(sender, message.data); break;
+      executeCommand(WheelGestureUp, sender, message.data); break;
     case "wheelDown":
-      WheelGestureDown.execute(sender, message.data); break;
+      executeCommand(WheelGestureDown, sender, message.data); break;
   }
+}
+
+
+/**
+ * Executes a command without changing the synchronous gesture message response
+ **/
+function executeCommand (command, sender, data) {
+  void command.execute(sender, data).catch((error) => {
+    console.error(
+      `[Gesturefy] Command failed: ${command.getName()}`,
+      error
+    );
+  });
 }
 
 
@@ -134,16 +149,52 @@ function handleSpecialGestureCommandExecution (message, sender, sendResponse) {
  **/
 browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.subject === "backgroundScriptAPICall") {
+    const callName = `${message.data.nameSpace}.${message.data.functionName}`;
+    console.debug(`[Gesturefy] Background API call started: ${callName}`);
+
     try {
       // call a background script api function by its given namespace, function name and parameters.
-      // return the function promise so the message sender receives its value on resolve
-      return browser[message.data.nameSpace][message.data.functionName](...message.data.parameter);
+      // Firefox sanitizes rejected onMessage promises and drops the original name and stack,
+      // so return a serializable response and reconstruct the Error in the content script.
+      return Promise.resolve(
+        browser[message.data.nameSpace][message.data.functionName](...message.data.parameter)
+      ).then((value) => {
+        console.debug(`[Gesturefy] Background API call completed: ${callName}`);
+        return {
+          type: BACKGROUND_API_CALL_RESPONSE_TYPE,
+          success: true,
+          value: value
+        };
+      }).catch((error) => {
+        return createBackgroundAPICallErrorResponse(message, error);
+      });
     }
     catch (error) {
-      console.warn("Unsupported call to background script API.", error);
+      return Promise.resolve(createBackgroundAPICallErrorResponse(message, error));
     }
   }
 });
+
+
+/**
+ * Logs and serializes background API errors so extension messaging preserves their details
+ **/
+function createBackgroundAPICallErrorResponse (message, error) {
+  console.error(
+    `[Gesturefy] Background API call failed: ${message.data.nameSpace}.${message.data.functionName}`,
+    error
+  );
+
+  return {
+    type: BACKGROUND_API_CALL_RESPONSE_TYPE,
+    success: false,
+    error: {
+      name: (typeof error?.name === "string") ? error.name : "Error",
+      message: (typeof error?.message === "string") ? error.message : String(error),
+      stack: (typeof error?.stack === "string") ? error.stack : null
+    }
+  };
+}
 
 
 /**
