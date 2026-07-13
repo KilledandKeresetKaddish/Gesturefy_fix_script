@@ -34,6 +34,30 @@
   <input name="url" class="input-field" required="" type="url">
 </template>
 
+<template data-commands="OpenOrFocusUrl">
+  <span data-i18n="commandSettingLabelOpenOrFocusTargetUrl" class="cb-setting-name"></span>
+  <p data-i18n="commandSettingDescriptionOpenOrFocusTargetUrl" class="cb-setting-description"></p>
+  <input name="targetUrl" class="input-field" required="" type="url">
+</template>
+
+<template data-commands="OpenOrFocusUrl">
+  <span data-i18n="commandSettingLabelOpenOrFocusMatchPattern" class="cb-setting-name"></span>
+  <p data-i18n="commandSettingDescriptionOpenOrFocusMatchPattern" class="cb-setting-description"></p>
+  <input name="matchPattern" class="input-field" required="" placeholder="*://example.com/*" type="text">
+</template>
+
+<template data-commands="OpenOrFocusUrl">
+  <span data-i18n="commandSettingLabelOpenOrFocusIndex" class="cb-setting-name"></span>
+  <p data-i18n="commandSettingDescriptionOpenOrFocusIndex" class="cb-setting-description"></p>
+  <input name="index" class="input-field" step="1" min="0" type="number">
+</template>
+
+<template data-commands="OpenOrFocusUrl">
+  <span data-i18n="commandSettingLabelOpenOrFocusFocusWindow" class="cb-setting-name"></span>
+  <input name="focusWindow" class="toggle-button" type="checkbox">
+  <p data-i18n="commandSettingDescriptionOpenOrFocusFocusWindow" class="cb-setting-description"></p>
+</template>
+
 <template data-commands="InsertCustomText">
   <span data-i18n="commandSettingLabelCustomText" class="cb-setting-name"></span>
   <p data-i18n="commandSettingDescriptionCustomText" class="cb-setting-description"></p>

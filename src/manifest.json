@@ -10,10 +10,10 @@
     }
   },
   "name": "Gesturefy Fix Script",
-  "version": "3.2.19",
+  "version": "3.2.20",
   "description": "__MSG_extensionDescription__",
   "author": "Robbendebiene",
-  "homepage_url": "https://github.com/Robbendebiene/Gesturefy",
+  "homepage_url": "https://github.com/KilledandKeresetKaddish/Gesturefy_fix_script/",
   "icons": {
     "96": "resources/img/iconx96.png",
     "48": "resources/img/iconx48.png",

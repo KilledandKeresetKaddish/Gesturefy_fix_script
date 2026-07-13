@@ -2113,44 +2113,101 @@ function handleMessage (message, sender, sendResponse) {
   if (message.subject !== "executeUserScript") return false;
 
   const executionContext = {
-    url: window.location.href,
+    frameUrl: window.location.href,
     topFrame: window === window.top
   };
   console.debug("[Gesturefy] User script execution request received:", executionContext);
 
-  // create function in page script scope (not content script scope)
-  // so it is not executed as privileged extension code and thus has no access to webextension apis
-  // this also prevents interference with the extension code
+  // Create the function in page script scope (not content script scope), so it
+  // has no privileged WebExtension access. This compilation is subject to the
+  // host page's CSP and must be diagnosed separately from execution failures.
+  let executeUserScript;
   try {
-    const executeUserScript = new window.wrappedJSObject.Function("TARGET", "API", message.data);
-
-    // Async user scripts must return their promise so completion can be observed here.
-    return Promise.resolve(executeUserScript(window.TARGET, API))
-      // interpret every value as true (success) and only an explicit false as failure
-      .then((returnValue) => {
-        const isSuccessful = returnValue !== false;
-        console.debug("[Gesturefy] User script execution completed:", {
-          ...executionContext,
-          isSuccessful: isSuccessful
-        });
-        return isSuccessful;
-      })
-      .catch((error) => {
-        console.error(
-          "[Gesturefy] User script failed:",
-          error?.wrappedJSObject ?? error
-        );
-        return false;
-      });
+    executeUserScript = new window.wrappedJSObject.Function("TARGET", "API", message.data);
   }
-  // catch CSP and synchronous execution errors
-  // this allows to declare a fallback command via the multi purpose command
   catch(error) {
-    console.error(
-      "[Gesturefy] Unable to start user script:",
-      error?.wrappedJSObject ?? error
-    );
-    return Promise.resolve(false);
+    const failure = createUserScriptFailure("compile", executionContext, error);
+    console.error("[Gesturefy] Unable to compile user script:", failure);
+    return Promise.resolve(failure);
+  }
+
+  let returnValue;
+  try {
+    returnValue = executeUserScript(window.TARGET, API);
+  }
+  catch(error) {
+    const failure = createUserScriptFailure("runtime", executionContext, error);
+    console.error("[Gesturefy] User script failed:", failure);
+    return Promise.resolve(failure);
+  }
+
+  // Async user scripts must return their promise so completion can be observed here.
+  return Promise.resolve(returnValue)
+    // interpret every value as true (success) and only an explicit false as failure
+    .then((returnValue) => {
+      const isSuccessful = returnValue !== false;
+      console.debug("[Gesturefy] User script execution completed:", {
+        ...executionContext,
+        isSuccessful: isSuccessful
+      });
+      return isSuccessful;
+    })
+    .catch((error) => {
+      const failure = createUserScriptFailure("runtime", executionContext, error);
+      console.error("[Gesturefy] User script failed:", failure);
+      return failure;
+    });
+}
+
+
+/**
+ * Creates a clone-safe diagnostic response for script compilation/execution errors
+ **/
+function createUserScriptFailure (stage, executionContext, error) {
+  const unwrappedError = unwrapError(error);
+
+  return {
+    success: false,
+    stage: stage,
+    frameUrl: executionContext.frameUrl,
+    topFrame: executionContext.topFrame,
+    error: {
+      name: readErrorString(unwrappedError, "name") ?? "Error",
+      message: readErrorString(unwrappedError, "message") ?? stringifyError(unwrappedError),
+      stack: readErrorString(unwrappedError, "stack")
+    }
+  };
+}
+
+
+/**
+ * Safely unwraps and serializes errors originating in the page realm
+ **/
+function unwrapError (error) {
+  try {
+    return error?.wrappedJSObject ?? error;
+  }
+  catch(unwrappingError) {
+    return error;
+  }
+}
+
+function readErrorString (error, property) {
+  try {
+    const value = error?.[property];
+    return (typeof value === "string") ? value : null;
+  }
+  catch(propertyAccessError) {
+    return null;
+  }
+}
+
+function stringifyError (error) {
+  try {
+    return String(error ?? "Unknown error");
+  }
+  catch(stringificationError) {
+    return "Unknown error";
   }
 }
 

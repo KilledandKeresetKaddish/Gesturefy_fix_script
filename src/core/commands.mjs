@@ -1570,6 +1570,34 @@ export async function OpenHomepage (sender, data) {
 }
 
 
+export async function OpenOrFocusUrl (sender, data) {
+  const tabs = await browser.tabs.query({
+    url: this.getSetting("matchPattern")
+  });
+
+  if (tabs.length > 0) {
+    const tab = tabs[0];
+    await browser.tabs.update(tab.id, { active: true });
+
+    if (this.getSetting("focusWindow") ?? true) {
+      await browser.windows.update(tab.windowId, { focused: true });
+    }
+  }
+  else {
+    const createProperties = {
+      url: this.getSetting("targetUrl"),
+      active: true
+    };
+    const index = this.getSetting("index") ?? 0;
+    if (Number.isInteger(index) && index >= 0) createProperties.index = index;
+
+    await browser.tabs.create(createProperties);
+  }
+
+  return true;
+}
+
+
 export async function OpenLink (sender, data) {
   let url = null;
   // only allow http/https urls to open from text selection to better mimic Firefox's behaviour
@@ -2327,7 +2355,7 @@ export async function ExecuteUserScript (sender, data) {
 
   try {
     // sends a message to the user script controller
-    const isSuccessful = await browser.tabs.sendMessage(
+    const response = await browser.tabs.sendMessage(
       sender.tab.id,
       {
         subject: "executeUserScript",
@@ -2335,12 +2363,32 @@ export async function ExecuteUserScript (sender, data) {
       },
       messageOptions
     );
+
+    if (response?.success === false) {
+      console.error("[Gesturefy] User script execution failed:", {
+        ...diagnostics,
+        stage: response.stage,
+        frameUrl: response.frameUrl,
+        topFrame: response.topFrame,
+        error: response.error
+      });
+      return false;
+    }
+
+    if (typeof response !== "boolean") {
+      console.error("[Gesturefy] Invalid user script execution response:", {
+        ...diagnostics,
+        response: response
+      });
+      return false;
+    }
+
     console.debug("[Gesturefy] User script execution response received:", {
       ...diagnostics,
-      isSuccessful: isSuccessful
+      isSuccessful: response
     });
-    // confirm success
-    return isSuccessful;
+    // preserve the boolean command contract used by multi purpose commands
+    return response;
   }
   catch(error) {
     const receivingEndDoesNotExist = error?.message ===
