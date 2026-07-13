@@ -1,30 +1,21 @@
+The `content.bundle.js` file is the generated version of `src/core/content.mjs`. It is required until WebExtensions support ES modules in content scripts.
 
-The `content.bundle.js` file is a bundled version of `src/core/content.mjs` and is required until Webextensions support ES6 modules in content scripts. It was created with the nodejs module [rollupjs](https://rollupjs.org).
+Do not edit `content.bundle.js` directly. The Rollup configuration is committed at `src/rollup.config.js`, and the exact Rollup version is locked in the repository-level `package.json` and `package-lock.json`.
 
-To recreate the file please follow the steps below:
+From the repository root, rebuild the bundle with:
 
-1. install nodejs and npm
-2. install rollupjs (`npm install --global rollup`)
-3. move to the Gesturefy root directory (`src`)
-4. create a file called `rollup.config.js` in the Gesturefy root directory (`src`)
-5. insert the following code into the file and save it:
+```bash
+npm ci
+npm run build
+```
 
-       // required to resolve absolute paths to current dir
-       const resolveId = (importee, importer) => importee[0] === '/' ? __dirname + importee : null
+The output is written to:
 
-       export default {
-         input: 'core/content.mjs',
-         output: {
-           file: 'core/bundle/content.bundle.js',
-           format: 'cjs'
-         },
-         plugins: [
-           { resolveId },
-         ]
-       };
+```text
+src/core/bundle/content.bundle.js
+```
 
-6. run: `rollup -c rollup.config.js` from the Gesturefy root directory (`src`)
-7. the file `content.bundle.js` should have been created in the `src/bundle` directory
+See [`BUILD.md`](../../../BUILD.md) for the complete reproducible-build and AMO packaging instructions.
 
 ___
 
