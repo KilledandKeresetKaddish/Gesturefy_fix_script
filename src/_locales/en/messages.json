@@ -621,6 +621,10 @@
     "message": "Open homepage",
     "description": "Open homepage"
   },
+  "commandLabelOpenOrFocusUrl": {
+    "message": "Open or focus URL",
+    "description": "Open or focus URL"
+  },
   "commandLabelOpenCustomURLInNewTab": {
     "message": "Open custom URL in new tab",
     "description": "Open custom URL in new tab"
@@ -990,6 +994,10 @@
     "message": "Works like the homepage button.",
     "description": "Works like the homepage button."
   },
+  "commandDescriptionOpenOrFocusUrl": {
+    "message": "Activates the first tab matching a URL pattern, or opens a configured URL in a new tab.",
+    "description": "Activates the first tab matching a URL pattern, or opens a configured URL in a new tab."
+  },
   "commandDescriptionOpenCustomURLInNewTab": {
     "message": "Opens the specified URL in a new tab.",
     "description": "Opens the specified URL in a new tab."
@@ -1134,6 +1142,22 @@
   "commandSettingLabelNewTabFocus": {
     "message": "Focus new tab",
     "description": "Focus new tab"
+  },
+  "commandSettingLabelOpenOrFocusTargetUrl": {
+    "message": "Target URL",
+    "description": "Target URL"
+  },
+  "commandSettingLabelOpenOrFocusMatchPattern": {
+    "message": "URL match pattern",
+    "description": "URL match pattern"
+  },
+  "commandSettingLabelOpenOrFocusIndex": {
+    "message": "New tab index",
+    "description": "New tab index"
+  },
+  "commandSettingLabelOpenOrFocusFocusWindow": {
+    "message": "Focus matching window",
+    "description": "Focus matching window"
   },
   "commandSettingLabelTabNextFocus": {
     "message": "Next tab",
@@ -1347,6 +1371,22 @@
   "commandSettingDescriptionNewTabFocus": {
     "message": "Determines if the opened tab should gain focus or not.",
     "description": "Determines if the opened tab should gain focus or not."
+  },
+  "commandSettingDescriptionOpenOrFocusTargetUrl": {
+    "message": "The complete URL opened when no matching tab exists.",
+    "description": "The complete URL opened when no matching tab exists."
+  },
+  "commandSettingDescriptionOpenOrFocusMatchPattern": {
+    "message": "A WebExtension URL pattern used to find an existing tab, for example *://example.com/*.",
+    "description": "A WebExtension URL pattern used to find an existing tab, for example *://example.com/*."
+  },
+  "commandSettingDescriptionOpenOrFocusIndex": {
+    "message": "The new tab position. Leave empty to use Firefox's default position.",
+    "description": "The new tab position. Leave empty to use Firefox's default position."
+  },
+  "commandSettingDescriptionOpenOrFocusFocusWindow": {
+    "message": "Determines whether the window containing a matching tab should gain focus.",
+    "description": "Determines whether the window containing a matching tab should gain focus."
   },
   "commandSettingDescriptionTabNextFocus": {
     "message": "Determines which tab should be focused next.",

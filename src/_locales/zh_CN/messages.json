@@ -607,6 +607,10 @@
     "message": "打开主页",
     "description": "Open homepage"
   },
+  "commandLabelOpenOrFocusUrl": {
+    "message": "打开或聚焦网址",
+    "description": "Open or focus URL"
+  },
   "commandLabelOpenCustomURLInNewTab": {
     "message": "新建标签页打开自定义网址",
     "description": "Open custom URL in new tab"
@@ -975,6 +979,10 @@
     "message": "同主页按钮。",
     "description": "Works like the homepage button."
   },
+  "commandDescriptionOpenOrFocusUrl": {
+    "message": "激活第一个匹配 URL 模式的标签页；若不存在，则在新标签页中打开配置的网址。",
+    "description": "Activates the first tab matching a URL pattern, or opens a configured URL in a new tab."
+  },
   "commandDescriptionOpenCustomURLInNewTab": {
     "message": "新建一个标签页来打开指定的网址。",
     "description": "Opens the specified URL in a new tab."
@@ -1118,6 +1126,22 @@
   "commandSettingLabelNewTabFocus": {
     "message": "显示新的标签页",
     "description": "Focus new tab"
+  },
+  "commandSettingLabelOpenOrFocusTargetUrl": {
+    "message": "目标网址",
+    "description": "Target URL"
+  },
+  "commandSettingLabelOpenOrFocusMatchPattern": {
+    "message": "URL 匹配模式",
+    "description": "URL match pattern"
+  },
+  "commandSettingLabelOpenOrFocusIndex": {
+    "message": "新标签页索引",
+    "description": "New tab index"
+  },
+  "commandSettingLabelOpenOrFocusFocusWindow": {
+    "message": "聚焦匹配窗口",
+    "description": "Focus matching window"
   },
   "commandSettingLabelTabNextFocus": {
     "message": "下一个标签页",
@@ -1330,6 +1354,22 @@
   "commandSettingDescriptionNewTabFocus": {
     "message": "决定打开的标签页是否获得焦点。",
     "description": "Determines if the opened tab should gain focus or not."
+  },
+  "commandSettingDescriptionOpenOrFocusTargetUrl": {
+    "message": "没有匹配的标签页时要打开的完整网址。",
+    "description": "The complete URL opened when no matching tab exists."
+  },
+  "commandSettingDescriptionOpenOrFocusMatchPattern": {
+    "message": "用于查找现有标签页的 WebExtension URL 匹配模式，例如 *://example.com/*。",
+    "description": "A WebExtension URL pattern used to find an existing tab, for example *://example.com/*."
+  },
+  "commandSettingDescriptionOpenOrFocusIndex": {
+    "message": "新标签页的位置。留空时使用 Firefox 的默认位置。",
+    "description": "The new tab position. Leave empty to use Firefox's default position."
+  },
+  "commandSettingDescriptionOpenOrFocusFocusWindow": {
+    "message": "决定是否聚焦匹配标签页所在的窗口。",
+    "description": "Determines whether the window containing a matching tab should gain focus."
   },
   "commandSettingDescriptionTabNextFocus": {
     "message": "决定下一个聚焦的标签页。",

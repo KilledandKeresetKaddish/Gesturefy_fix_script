@@ -1,6 +1,6 @@
 {
   "name": "gesturefy-fix-script",
-  "version": "3.2.19",
+  "version": "3.2.20",
   "private": true,
   "description": "Reproducible build tooling for the Gesturefy Fix Script Firefox extension",
   "license": "GPL-3.0-only",
@@ -11,6 +11,7 @@
   },
   "scripts": {
     "build": "cd src && rollup -c rollup.config.js",
+    "test": "node --test --import ./test/register-loader.mjs test/*.test.mjs",
     "package": "npm run build && web-ext build --source-dir src --artifacts-dir web-ext-artifacts --ignore-files rollup.config.js --overwrite-dest"
   },
   "devDependencies": {

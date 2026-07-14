@@ -373,6 +373,16 @@
     "group": "open"
   },
   {
+    "command": "OpenOrFocusUrl",
+    "settings": {
+      "targetUrl": "",
+      "matchPattern": "",
+      "index": 0,
+      "focusWindow": true
+    },
+    "group": "open"
+  },
+  {
     "command": "OpenAddonSettings",
     "group": "open"
   },
