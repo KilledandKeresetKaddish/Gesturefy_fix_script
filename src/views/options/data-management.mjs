@@ -1,5 +1,7 @@
 import { fetchJSONAsObject } from "/core/utils/commons.mjs";
 
+import { DEFAULT_COOKIE_STORE_ID } from "/core/helpers/contextual-identity-constants.mjs";
+
 import { ContentLoaded, Config } from "/views/options/main.mjs";
 
 ContentLoaded.then(main);
@@ -96,25 +98,51 @@ async function onRestoreButton (event) {
 
     // get the necessary permissions
     const requiredPermissions = [];
-    // combine all commands to one array
+    // combine all commands to one array, including commands nested in command lists
     const usedCommands = [];
+    function addUsedCommand (command) {
+      if (!command || typeof command.name !== "string") return;
+      usedCommands.push(command);
+
+      if (Array.isArray(command.settings?.commands)) {
+        command.settings.commands.forEach(addUsedCommand);
+      }
+    }
+
     if (file.Gestures && file.Gestures.length > 0) {
-      file.Gestures.forEach(gesture => usedCommands.push(gesture.command));
+      file.Gestures.forEach(gesture => addUsedCommand(gesture.command));
     }
     if (file.Settings && file.Settings.Rocker) {
-      if (file.Settings.Rocker.rightMouseClick) usedCommands.push(file.Settings.Rocker.rightMouseClick);
-      if (file.Settings.Rocker.leftMouseClick) usedCommands.push(file.Settings.Rocker.leftMouseClick);
+      addUsedCommand(file.Settings.Rocker.rightMouseClick);
+      addUsedCommand(file.Settings.Rocker.leftMouseClick);
     }
     if (file.Settings && file.Settings.Wheel) {
-      if (file.Settings.Wheel.wheelUp) usedCommands.push(file.Settings.Wheel.wheelUp);
-      if (file.Settings.Wheel.wheelDown) usedCommands.push(file.Settings.Wheel.wheelDown);
+      addUsedCommand(file.Settings.Wheel.wheelUp);
+      addUsedCommand(file.Settings.Wheel.wheelDown);
     }
 
     for (let command of usedCommands) {
       const commandItem = commands.find((element) => {
         return element.command === command.name;
       });
-      if (commandItem.permissions) commandItem.permissions.forEach((permission) => {
+      if (commandItem?.permissions) commandItem.permissions.forEach((permission) => {
+        if (permission === "cookies") {
+          const cookieStoreId = command.settings?.cookieStoreId;
+          // Ordinary main-profile tab creation needs no explicit cookie-store access.
+          if (
+            (!cookieStoreId || cookieStoreId === DEFAULT_COOKIE_STORE_ID) &&
+            ["OpenLinkInContainer", "OpenCustomURLInContainer"].includes(command.name)
+          ) return;
+
+          // Unrestricted main-profile OpenOrFocusUrl settings also need no cookie access.
+          if (command.name === "OpenOrFocusUrl") {
+            const needsCookieStorePermission = (
+              command.settings?.matchContainer === true ||
+              (cookieStoreId && cookieStoreId !== DEFAULT_COOKIE_STORE_ID)
+            );
+            if (!needsCookieStorePermission) return;
+          }
+        }
         if (!requiredPermissions.includes(permission)) requiredPermissions.push(permission);
       });
     }
@@ -132,6 +160,8 @@ async function onRestoreButton (event) {
         });
         permissionRequest.then((granted) => {
           if (granted) proceed();
+        }).catch((error) => {
+          console.error("[Gesturefy] Permission request failed while restoring settings:", error);
         });
       }
       else proceed();

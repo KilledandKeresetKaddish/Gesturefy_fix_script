@@ -1,6 +1,6 @@
 {
   "name": "gesturefy-fix-script",
-  "version": "3.2.20",
+  "version": "3.2.21",
   "private": true,
   "description": "Reproducible build tooling for the Gesturefy Fix Script Firefox extension",
   "license": "GPL-3.0-only",

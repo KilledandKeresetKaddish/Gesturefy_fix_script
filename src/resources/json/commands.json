@@ -303,6 +303,16 @@
     "group": "link"
   },
   {
+    "command": "OpenLinkInContainer",
+    "settings": {
+      "cookieStoreId": "",
+      "position": "default",
+      "focus": false
+    },
+    "permissions": ["cookies"],
+    "group": "link"
+  },
+  {
     "command": "OpenLinkInNewWindow",
     "settings": {
       "emptyWindow": false
@@ -377,9 +387,12 @@
     "settings": {
       "targetUrl": "",
       "matchPattern": "",
+      "cookieStoreId": "firefox-default",
+      "matchContainer": true,
       "index": 0,
       "focusWindow": true
     },
+    "permissions": ["cookies"],
     "group": "open"
   },
   {
@@ -400,6 +413,17 @@
       "position": "default",
       "focus": true
     },
+    "group": "open"
+  },
+  {
+    "command": "OpenCustomURLInContainer",
+    "settings": {
+      "url": "",
+      "cookieStoreId": "",
+      "position": "default",
+      "focus": true
+    },
+    "permissions": ["cookies"],
     "group": "open"
   },
   {

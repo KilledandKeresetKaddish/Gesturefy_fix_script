@@ -8,6 +8,13 @@ import {
   displayNotification
 } from "/core/utils/commons.mjs";
 
+import {
+  COOKIE_STORE_PERMISSION,
+  DEFAULT_COOKIE_STORE_ID
+} from "/core/helpers/contextual-identity-constants.mjs";
+
+const TERMINAL_COMMAND_FAILURES = new WeakSet();
+
 /*
  * Commands
  * Every command fulfills its promise when its internal processes finish
@@ -1193,6 +1200,198 @@ export async function OpenLinkInNewTab (sender, data) {
 }
 
 
+function failOpenInContainer (command, commandLabel, messageName, link) {
+  displayNotification(
+    browser.i18n.getMessage(
+      "commandErrorNotificationTitle",
+      browser.i18n.getMessage(commandLabel)
+    ),
+    browser.i18n.getMessage(messageName),
+    link
+  );
+  TERMINAL_COMMAND_FAILURES.add(command);
+  return false;
+}
+
+
+async function validateCookieStore (
+  command,
+  commandLabel,
+  requireDefaultStorePermission = false
+) {
+  const cookieStoreId = command.getSetting("cookieStoreId");
+  if (typeof cookieStoreId !== "string" || !cookieStoreId) {
+    failOpenInContainer(
+      command,
+      commandLabel,
+      "commandErrorNotificationMessageContextualIdentityMissing"
+    );
+    return null;
+  }
+
+  // Opening in the main profile needs no explicit cookieStoreId or optional permission.
+  if (
+    cookieStoreId === DEFAULT_COOKIE_STORE_ID &&
+    !requireDefaultStorePermission
+  ) return cookieStoreId;
+
+  try {
+    if (
+      typeof browser.permissions?.contains !== "function" ||
+      !await browser.permissions.contains({
+        permissions: [COOKIE_STORE_PERMISSION]
+      })
+    ) {
+      failOpenInContainer(
+        command,
+        commandLabel,
+        "commandErrorNotificationMessageContextualIdentityPermissions"
+      );
+      return null;
+    }
+  }
+  catch (error) {
+    failOpenInContainer(
+      command,
+      commandLabel,
+      "commandErrorNotificationMessageContextualIdentityUnavailable"
+    );
+    return null;
+  }
+
+  // The default cookie store is a stable Firefox store, not a contextual identity.
+  if (cookieStoreId === DEFAULT_COOKIE_STORE_ID) return cookieStoreId;
+
+  let identities;
+  try {
+    if (typeof browser.contextualIdentities?.query !== "function") {
+      throw new Error("The contextual identities API is unavailable.");
+    }
+    identities = await browser.contextualIdentities.query({});
+  }
+  catch (error) {
+    failOpenInContainer(
+      command,
+      commandLabel,
+      "commandErrorNotificationMessageContextualIdentityUnavailable"
+    );
+    return null;
+  }
+
+  if (!Array.isArray(identities)) {
+    failOpenInContainer(
+      command,
+      commandLabel,
+      "commandErrorNotificationMessageContextualIdentityUnavailable"
+    );
+    return null;
+  }
+
+  if (!identities.some((identity) => identity.cookieStoreId === cookieStoreId)) {
+    failOpenInContainer(
+      command,
+      commandLabel,
+      "commandErrorNotificationMessageContextualIdentityMissing"
+    );
+    return null;
+  }
+
+  return cookieStoreId;
+}
+
+
+async function openURLInContainer (command, commandLabel, sender, url) {
+  const cookieStoreId = await validateCookieStore(command, commandLabel);
+  if (!cookieStoreId) return false;
+
+  let index;
+  switch (command.getSetting("position")) {
+    case "before":
+      index = sender.tab.index;
+    break;
+    case "after":
+      index = sender.tab.index + 1;
+    break;
+    case "start":
+      index = 0;
+    break;
+    case "end":
+      index = Number.MAX_SAFE_INTEGER;
+    break;
+    default:
+      index = null;
+    break;
+  }
+
+  const createProperties = {
+    url: url,
+    active: command.getSetting("focus"),
+    windowId: sender.tab.windowId,
+    openerTabId: sender.tab.id
+  };
+  if (cookieStoreId !== DEFAULT_COOKIE_STORE_ID) {
+    createProperties.cookieStoreId = cookieStoreId;
+  }
+  if (index !== null) createProperties.index = index;
+
+  try {
+    await browser.tabs.create(createProperties);
+  }
+  catch (error) {
+    return failOpenInContainer(
+      command,
+      commandLabel,
+      "commandErrorNotificationMessageContextualIdentityUnavailable"
+    );
+  }
+
+  return true;
+}
+
+
+export async function OpenLinkInContainer (sender, data) {
+  TERMINAL_COMMAND_FAILURES.delete(this);
+
+  let url = null;
+  // use the same URL resolution rules as OpenLinkInNewTab
+  if (isHTTPURL(data.selection.text)) url = data.selection.text;
+  else if (isDomainName(data.selection.text)) url = "http://" + data.selection.text.trim();
+  else if (data.link && isLegalURL(data.link.href)) url = data.link.href;
+
+  // this command only opens valid links or selected URLs
+  if (!url) return;
+
+  return openURLInContainer(
+    this,
+    "commandLabelOpenLinkInContainer",
+    sender,
+    url
+  );
+}
+
+
+export async function OpenCustomURLInContainer (sender, data) {
+  TERMINAL_COMMAND_FAILURES.delete(this);
+
+  const url = this.getSetting("url");
+  if (!isLegalURL(url)) {
+    return failOpenInContainer(
+      this,
+      "commandLabelOpenCustomURLInContainer",
+      "commandErrorNotificationMessageIllegalURL",
+      "https://github.com/Robbendebiene/Gesturefy/wiki/Illegal-URL"
+    );
+  }
+
+  return openURLInContainer(
+    this,
+    "commandLabelOpenCustomURLInContainer",
+    sender,
+    url
+  );
+}
+
+
 export async function OpenLinkInNewWindow (sender, data) {
   let url = null;
   // only allow http/https urls to open from text selection to better mimic Firefox's behaviour
@@ -1571,9 +1770,26 @@ export async function OpenHomepage (sender, data) {
 
 
 export async function OpenOrFocusUrl (sender, data) {
-  const tabs = await browser.tabs.query({
+  TERMINAL_COMMAND_FAILURES.delete(this);
+
+  const configuredCookieStoreId = this.getSetting("cookieStoreId");
+  const matchContainer = this.getSetting("matchContainer") ?? false;
+  let cookieStoreId = null;
+
+  const queryInfo = {
     url: this.getSetting("matchPattern")
-  });
+  };
+  if (matchContainer) {
+    cookieStoreId = await validateCookieStore(
+      this,
+      "commandLabelOpenOrFocusUrl",
+      true
+    );
+    if (!cookieStoreId) return false;
+    queryInfo.cookieStoreId = cookieStoreId;
+  }
+
+  const tabs = await browser.tabs.query(queryInfo);
 
   if (tabs.length > 0) {
     const tab = tabs[0];
@@ -1584,12 +1800,25 @@ export async function OpenOrFocusUrl (sender, data) {
     }
   }
   else {
+    // Unrestricted matching needs the target identity only when a new tab is required.
+    if (!cookieStoreId && configuredCookieStoreId) {
+      cookieStoreId = await validateCookieStore(
+        this,
+        "commandLabelOpenOrFocusUrl"
+      );
+      if (!cookieStoreId) return false;
+    }
+
     const createProperties = {
       url: this.getSetting("targetUrl"),
       active: true
     };
     const index = this.getSetting("index") ?? 0;
     if (Number.isInteger(index) && index >= 0) createProperties.index = index;
+    if (cookieStoreId && cookieStoreId !== DEFAULT_COOKIE_STORE_ID) {
+      createProperties.cookieStoreId = cookieStoreId;
+      createProperties.windowId = sender.tab.windowId;
+    }
 
     await browser.tabs.create(createProperties);
   }
@@ -2281,6 +2510,8 @@ export async function PopupCustomCommandList (sender, data) {
 
 
 export async function RunMultiPurposeCommand (sender, data) {
+  TERMINAL_COMMAND_FAILURES.delete(this);
+
   // get ref to Command class constructor
   const Command = this.constructor;
 
@@ -2288,8 +2519,10 @@ export async function RunMultiPurposeCommand (sender, data) {
   for (const commandObject of this.getSetting("commands")) {
     const command = new Command(commandObject);
     returnValue = await command.execute(sender, data);
-    // leave loop if command succeeded
-    if (returnValue === true) break;
+    const terminalFailure = TERMINAL_COMMAND_FAILURES.has(command);
+    if (terminalFailure) TERMINAL_COMMAND_FAILURES.add(this);
+    // Container access failures are terminal so a later command cannot open in the wrong identity.
+    if (returnValue === true || terminalFailure) break;
   }
   // return last value of command
   return returnValue
