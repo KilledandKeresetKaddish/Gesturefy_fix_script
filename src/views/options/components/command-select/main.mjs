@@ -2,6 +2,13 @@ import { fetchJSONAsObject, fetchHTMLAsFragment } from "/core/utils/commons.mjs"
 
 import Command from "/core/models/command.mjs";
 
+import {
+  getEffectiveCommandSetting,
+  hasValidContextualIdentitySettings,
+  initializeContextualIdentitySelects,
+  isContextualIdentityCommand
+} from "/views/options/components/contextual-identity-select.mjs";
+
 // getter for module path
 const MODULE_DIR = (() => {
   const urlPath = new URL(import.meta.url).pathname;
@@ -315,20 +322,39 @@ class CommandSelect extends HTMLElement {
       element.textContent = browser.i18n.getMessage(element.dataset.i18n);
     }
 
+    const getSettingValue = (name) => {
+      // if the currently active command is selected get the last chosen command setting
+      const command = (
+        this.command instanceof Command &&
+        this.command.getName() === this._selectedCommand.getName()
+      ) ? this.command : this._selectedCommand;
+      return getEffectiveCommandSetting(command, name);
+    };
+
+    const updateSaveButtonValidity = () => {
+      saveButton.disabled = !(
+        settingsForm.checkValidity() &&
+        hasValidContextualIdentitySettings(settingsForm)
+      );
+    };
+    settingsForm.addEventListener(
+      "contextual-identity-validity",
+      updateSaveButtonValidity
+    );
+    settingsForm.addEventListener("input", updateSaveButtonValidity);
+    settingsForm.addEventListener("change", updateSaveButtonValidity);
+
+    // populate Firefox identities without delaying or breaking the settings panel
+    initializeContextualIdentitySelects(settingsForm, getSettingValue);
+
     // insert command settings
     for (let settingInput of settingsForm.querySelectorAll("[name]")) {
-      let value;
-      // if the currently active command is selected get the last chosen command setting
-      if (this.command instanceof Command && this.command.getName() === this._selectedCommand.getName() && this.command.hasSetting(settingInput.name)) {
-        value = this.command.getSetting(settingInput.name);
-      }
-      else {
-        value = this._selectedCommand.getSetting(settingInput.name);
-      }
+      const value = getSettingValue(settingInput.name);
 
       if (settingInput.type === "checkbox") settingInput.checked = value;
-      else settingInput.value = value;
+      else if (value !== undefined) settingInput.value = value;
     }
+    updateSaveButtonValidity();
 
     // append form
     settingsScrollContainer.appendChild(settingsForm);
@@ -497,11 +523,18 @@ class CommandSelect extends HTMLElement {
 
     // if the command requires permissions
     if (commandItem.permissions) {
-      const permissionRequest = browser.permissions.request({
-        permissions: commandItem.permissions,
-      });
-      // exit if permissions aren't granted
-      if (!await permissionRequest) return;
+      let permissionsGranted;
+      try {
+        permissionsGranted = await browser.permissions.request({
+          permissions: commandItem.permissions,
+        });
+      }
+      catch (error) {
+        if (!isContextualIdentityCommand(commandItem.command)) throw error;
+        permissionsGranted = false;
+      }
+      // Keep the container settings visible so a denied permission has an explicit state.
+      if (!permissionsGranted && !isContextualIdentityCommand(commandItem.command)) return;
     }
 
     // if the command offers any settings show them
@@ -585,6 +618,12 @@ class CommandSelect extends HTMLElement {
   _handleFormSubmit (event) {
     // prevent page reload
     event.preventDefault();
+
+    const settingsForm = event.currentTarget;
+    if (
+      !settingsForm.checkValidity() ||
+      !hasValidContextualIdentitySettings(settingsForm)
+    ) return;
 
     const settingInputs = this.shadowRoot.querySelectorAll("#settingsForm [name]");
     for (let settingInput of settingInputs) {

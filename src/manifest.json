@@ -10,7 +10,7 @@
     }
   },
   "name": "Gesturefy Fix Script",
-  "version": "3.2.20",
+  "version": "3.2.21",
   "description": "__MSG_extensionDescription__",
   "author": "Robbendebiene",
   "homepage_url": "https://github.com/KilledandKeresetKaddish/Gesturefy_fix_script/",
@@ -24,7 +24,8 @@
     "<all_urls>",
     "storage",
     "notifications",
-    "browserSettings"
+    "browserSettings",
+    "contextualIdentities"
   ],
   "optional_permissions": [
     "tabs",
@@ -34,7 +35,8 @@
     "clipboardRead",
     "downloads",
     "search",
-    "browsingData"
+    "browsingData",
+    "cookies"
   ],
   "content_scripts": [
     {

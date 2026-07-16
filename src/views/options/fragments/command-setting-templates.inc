@@ -28,7 +28,7 @@
   <input name="searchEngineURL" class="input-field" type="url">
 </template>
 
-<template data-commands="OpenCustomURL OpenCustomURLInNewTab OpenCustomURLInNewWindow OpenCustomURLInNewPrivateWindow">
+<template data-commands="OpenCustomURL OpenCustomURLInNewTab OpenCustomURLInContainer OpenCustomURLInNewWindow OpenCustomURLInNewPrivateWindow">
   <span data-i18n="commandSettingLabelCustomURL" class="cb-setting-name"></span>
   <p data-i18n="commandSettingDescriptionCustomURL" class="cb-setting-description"></p>
   <input name="url" class="input-field" required="" type="url">
@@ -44,6 +44,21 @@
   <span data-i18n="commandSettingLabelOpenOrFocusMatchPattern" class="cb-setting-name"></span>
   <p data-i18n="commandSettingDescriptionOpenOrFocusMatchPattern" class="cb-setting-description"></p>
   <input name="matchPattern" class="input-field" required="" placeholder="*://example.com/*" type="text">
+</template>
+
+<template data-commands="OpenOrFocusUrl">
+  <span data-i18n="commandSettingLabelContextualIdentity" class="cb-setting-name"></span>
+  <p data-i18n="commandSettingDescriptionOpenOrFocusContextualIdentity" class="cb-setting-description"></p>
+  <div class="select-wrapper">
+    <select name="cookieStoreId" class="select-field" data-contextual-identities data-default-value="firefox-default" required></select>
+  </div>
+  <p data-i18n="commandSettingStatusContextualIdentityLoading" data-contextual-identities-status class="cb-setting-description warning-text" role="status"></p>
+</template>
+
+<template data-commands="OpenOrFocusUrl">
+  <span data-i18n="commandSettingLabelOpenOrFocusMatchContainer" class="cb-setting-name"></span>
+  <input name="matchContainer" class="toggle-button" type="checkbox">
+  <p data-i18n="commandSettingDescriptionOpenOrFocusMatchContainer" class="cb-setting-description"></p>
 </template>
 
 <template data-commands="OpenOrFocusUrl">
@@ -64,7 +79,16 @@
   <input name="text" class="input-field" required="" type="text">
 </template>
 
-<template data-commands="NewTab DuplicateTab OpenLinkInNewTab OpenImageInNewTab SearchTextSelectionInNewTab SearchClipboardInNewTab PopupSearchEngines OpenCustomURLInNewTab OpenURLFromClipboardInNewTab">
+<template data-commands="OpenLinkInContainer OpenCustomURLInContainer">
+  <span data-i18n="commandSettingLabelContextualIdentity" class="cb-setting-name"></span>
+  <p data-i18n="commandSettingDescriptionContextualIdentity" class="cb-setting-description"></p>
+  <div class="select-wrapper">
+    <select name="cookieStoreId" class="select-field" data-contextual-identities required></select>
+  </div>
+  <p data-i18n="commandSettingStatusContextualIdentityLoading" data-contextual-identities-status class="cb-setting-description warning-text" role="status"></p>
+</template>
+
+<template data-commands="NewTab DuplicateTab OpenLinkInNewTab OpenLinkInContainer OpenImageInNewTab SearchTextSelectionInNewTab SearchClipboardInNewTab PopupSearchEngines OpenCustomURLInNewTab OpenCustomURLInContainer OpenURLFromClipboardInNewTab">
   <span data-i18n="commandSettingLabelNewTabPosition" class="cb-setting-name"></span>
   <p data-i18n="commandSettingDescriptionNewTabPosition" class="cb-setting-description"></p>
   <div class="select-wrapper">
@@ -78,7 +102,7 @@
   </div>
 </template>
 
-<template data-commands="NewTab DuplicateTab OpenImageInNewTab OpenLinkInNewTab SearchTextSelectionInNewTab SearchClipboardInNewTab OpenCustomURLInNewTab OpenURLFromClipboardInNewTab">
+<template data-commands="NewTab DuplicateTab OpenImageInNewTab OpenLinkInNewTab OpenLinkInContainer SearchTextSelectionInNewTab SearchClipboardInNewTab OpenCustomURLInNewTab OpenCustomURLInContainer OpenURLFromClipboardInNewTab">
   <span data-i18n="commandSettingLabelNewTabFocus" class="cb-setting-name"></span>
   <input name="focus" class="toggle-button" type="checkbox">
   <p data-i18n="commandSettingDescriptionNewTabFocus" class="cb-setting-description"></p>

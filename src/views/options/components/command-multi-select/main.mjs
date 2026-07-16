@@ -4,6 +4,13 @@ import { fetchJSONAsObject, fetchHTMLAsFragment } from "/core/utils/commons.mjs"
 
 import Command from "/core/models/command.mjs";
 
+import {
+  getEffectiveCommandSetting,
+  hasValidContextualIdentitySettings,
+  initializeContextualIdentitySelects,
+  isContextualIdentityCommand
+} from "/views/options/components/contextual-identity-select.mjs";
+
 // getter for module path
 const MODULE_DIR = (() => {
   const urlPath = new URL(import.meta.url).pathname;
@@ -43,6 +50,7 @@ class CommandMultiSelect extends SortableMultiSelect {
     });
 
     this._commandSettingsRelation = new WeakMap();
+    this._pendingSettingsPanels = 0;
   }
 
 
@@ -59,6 +67,21 @@ class CommandMultiSelect extends SortableMultiSelect {
    * Getter for the "value" attribute
    * This returns an array of command objects
    **/
+  get settingsValid () {
+    const inputSettingsAreValid = Array.from(
+      this.shadowRoot.querySelectorAll("[name]")
+    ).every((element) => {
+      return typeof element.checkValidity !== "function" || element.checkValidity();
+    });
+
+    return (
+      this._pendingSettingsPanels === 0 &&
+      inputSettingsAreValid &&
+      hasValidContextualIdentitySettings(this.shadowRoot)
+    );
+  }
+
+
   get value () {
     const commandList = [];
 
@@ -112,6 +135,7 @@ class CommandMultiSelect extends SortableMultiSelect {
       }
       this._createCommandItem(command);
     }
+    this._dispatchSettingsValidity();
   }
 
 
@@ -122,19 +146,37 @@ class CommandMultiSelect extends SortableMultiSelect {
    * Returns the command item html element
    **/
   async _createCommandItem (command) {
-    const items = this.shadowRoot.getElementById("items");
-    const commandItem = this._buildSelectedItem(command);
-    items.append(commandItem);
+    this._pendingSettingsPanels += 1;
+    this._dispatchSettingsValidity();
 
-    // if the command offers any settings create the necessary inputs
-    if (command.hasSettings()) {
-      const settingsConainer = this.shadowRoot.getElementById("settings");
-      const settingsPanel = await this._buildSettingsPanel(command);
-      settingsConainer.append(settingsPanel);
-      // save relation/mapping of command and its setting elements
-      this._commandSettingsRelation.set(commandItem, settingsPanel);
+    try {
+      const items = this.shadowRoot.getElementById("items");
+      const commandItem = this._buildSelectedItem(command);
+      items.append(commandItem);
+
+      // if the command offers any settings create the necessary inputs
+      if (command.hasSettings()) {
+        const settingsConainer = this.shadowRoot.getElementById("settings");
+        const settingsPanel = await this._buildSettingsPanel(command);
+        settingsConainer.append(settingsPanel);
+        // save relation/mapping of command and its setting elements
+        this._commandSettingsRelation.set(commandItem, settingsPanel);
+      }
+      return commandItem;
     }
-    return commandItem;
+    finally {
+      this._pendingSettingsPanels -= 1;
+      this._dispatchSettingsValidity();
+    }
+  }
+
+
+  _dispatchSettingsValidity () {
+    this.dispatchEvent(new CustomEvent("contextual-identity-validity", {
+      bubbles: true,
+      composed: true,
+      detail: { valid: this.settingsValid }
+    }));
   }
 
 
@@ -201,16 +243,17 @@ class CommandMultiSelect extends SortableMultiSelect {
       element.textContent = browser.i18n.getMessage(element.dataset.i18n);
     }
 
+    // populate Firefox identities without delaying or breaking the settings panel
+    initializeContextualIdentitySelects(
+      settingsPanel,
+      (name) => getEffectiveCommandSetting(command, name)
+    );
+
     // insert command settings
     for (let settingInput of settingsPanel.querySelectorAll("[name]")) {
-      if (command.hasSetting(settingInput.name)) {
-        if (settingInput.type === "checkbox") {
-          settingInput.checked = command.getSetting(settingInput.name);;
-        }
-        else {
-          settingInput.value = command.getSetting(settingInput.name);;
-        }
-      }
+      const value = getEffectiveCommandSetting(command, settingInput.name);
+      if (settingInput.type === "checkbox") settingInput.checked = value;
+      else if (value !== undefined) settingInput.value = value;
     }
 
     return settingsPanel;
@@ -236,11 +279,18 @@ class CommandMultiSelect extends SortableMultiSelect {
       if (commandObject) {
         // if the command requires permissions
         if (commandObject.permissions) {
-          const permissionRequest = browser.permissions.request({
-            permissions: commandObject.permissions,
-          });
-          // exit if permissions aren't granted
-          if (!await permissionRequest) return;
+          let permissionsGranted;
+          try {
+            permissionsGranted = await browser.permissions.request({
+              permissions: commandObject.permissions,
+            });
+          }
+          catch (error) {
+            if (!isContextualIdentityCommand(commandObject.command)) throw error;
+            permissionsGranted = false;
+          }
+          // Keep the container settings visible so a denied permission has an explicit state.
+          if (!permissionsGranted && !isContextualIdentityCommand(commandObject.command)) return;
         }
 
         const command = new Command(commandObject.command, commandObject.settings);
@@ -274,6 +324,7 @@ class CommandMultiSelect extends SortableMultiSelect {
     super._handleItemRemoveButtonClick(event);
     // remove settings
     this._commandSettingsRelation.get(item)?.remove();
+    this._dispatchSettingsValidity();
   }
 }
 

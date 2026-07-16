@@ -547,6 +547,10 @@
     "message": "新建标签页打开链接",
     "description": "Open link in new tab"
   },
+  "commandLabelOpenLinkInContainer": {
+    "message": "在指定身份中打开链接",
+    "description": "Open link in container"
+  },
   "commandLabelOpenLinkInNewWindow": {
     "message": "新建窗口打开链接",
     "description": "Open link in new window"
@@ -614,6 +618,10 @@
   "commandLabelOpenCustomURLInNewTab": {
     "message": "新建标签页打开自定义网址",
     "description": "Open custom URL in new tab"
+  },
+  "commandLabelOpenCustomURLInContainer": {
+    "message": "在指定身份中打开自定义网址",
+    "description": "Open custom URL in container"
   },
   "commandLabelOpenCustomURL": {
     "message": "打开自定义网址",
@@ -919,6 +927,10 @@
     "message": "新建标签页来打开选定的网址或手势起始点的链接。",
     "description": "Opens either a selected url or the link on which the gesture started in a new tab."
   },
+  "commandDescriptionOpenLinkInContainer": {
+    "message": "在属于所选 Firefox 身份的新标签页中，打开选定的网址或手势起始点的链接。",
+    "description": "Opens either a selected URL or the link on which the gesture started in a new tab belonging to the selected Firefox identity."
+  },
   "commandDescriptionOpenLinkInNewWindow": {
     "message": "新建窗口来打开选定的网址或手势起始点的链接。",
     "description": "Opens either a selected url or the link on which the gesture started in a new window."
@@ -986,6 +998,10 @@
   "commandDescriptionOpenCustomURLInNewTab": {
     "message": "新建一个标签页来打开指定的网址。",
     "description": "Opens the specified URL in a new tab."
+  },
+  "commandDescriptionOpenCustomURLInContainer": {
+    "message": "在属于所选 Firefox 身份的新标签页中打开指定的网址。",
+    "description": "Opens the specified URL in a new tab belonging to the selected Firefox identity."
   },
   "commandDescriptionOpenCustomURL": {
     "message": "在当前标签页来打开指定的网址。",
@@ -1127,6 +1143,46 @@
     "message": "显示新的标签页",
     "description": "Focus new tab"
   },
+  "commandSettingLabelContextualIdentity": {
+    "message": "Firefox 身份",
+    "description": "Firefox identity"
+  },
+  "commandSettingOptionContextualIdentitySelect": {
+    "message": "选择一个身份",
+    "description": "Placeholder shown before a Firefox identity is selected"
+  },
+  "commandSettingOptionDefaultContextualIdentity": {
+    "message": "主配置文件（默认身份）",
+    "description": "Firefox's default non-container cookie store"
+  },
+  "commandSettingOptionContextualIdentityUnavailable": {
+    "message": "之前选择的身份（不可用）",
+    "description": "A saved Firefox identity that is missing or temporarily unavailable"
+  },
+  "commandSettingStatusContextualIdentityLoading": {
+    "message": "正在载入 Firefox 身份…",
+    "description": "Status shown while Firefox identities are loading"
+  },
+  "commandSettingStatusContextualIdentityPermissionRequired": {
+    "message": "仍可使用主配置文件。容器身份及仅限身份匹配需要可选的 Cookie 存储权限；请返回并再次选择此命令以重试。",
+    "description": "Status shown when the optional cookie-store permission is missing"
+  },
+  "commandSettingStatusContextualIdentityApiUnavailable": {
+    "message": "Firefox 容器身份不可用；仍可选择主配置文件。",
+    "description": "Status shown when the Firefox contextual identities API is unavailable"
+  },
+  "commandSettingStatusContextualIdentityLoadFailed": {
+    "message": "无法载入 Firefox 容器身份；仍可选择主配置文件。",
+    "description": "Status shown when querying Firefox identities fails"
+  },
+  "commandSettingStatusContextualIdentityEmpty": {
+    "message": "没有可用的 Firefox 身份。",
+    "description": "Status shown when no Firefox contextual identities exist"
+  },
+  "commandSettingStatusContextualIdentityMissing": {
+    "message": "之前选择的 Firefox 身份已不存在。请选择其他身份。",
+    "description": "Status shown when the saved Firefox identity was deleted"
+  },
   "commandSettingLabelOpenOrFocusTargetUrl": {
     "message": "目标网址",
     "description": "Target URL"
@@ -1134,6 +1190,10 @@
   "commandSettingLabelOpenOrFocusMatchPattern": {
     "message": "URL 匹配模式",
     "description": "URL match pattern"
+  },
+  "commandSettingLabelOpenOrFocusMatchContainer": {
+    "message": "仅匹配所选身份",
+    "description": "Only match the selected identity"
   },
   "commandSettingLabelOpenOrFocusIndex": {
     "message": "新标签页索引",
@@ -1355,6 +1415,10 @@
     "message": "决定打开的标签页是否获得焦点。",
     "description": "Determines if the opened tab should gain focus or not."
   },
+  "commandSettingDescriptionContextualIdentity": {
+    "message": "选择用于新标签页的主配置文件或现有 Firefox 多账户容器身份。",
+    "description": "The main profile or existing Firefox Multi-Account Container identity to use for the new tab."
+  },
   "commandSettingDescriptionOpenOrFocusTargetUrl": {
     "message": "没有匹配的标签页时要打开的完整网址。",
     "description": "The complete URL opened when no matching tab exists."
@@ -1362,6 +1426,14 @@
   "commandSettingDescriptionOpenOrFocusMatchPattern": {
     "message": "用于查找现有标签页的 WebExtension URL 匹配模式，例如 *://example.com/*。",
     "description": "A WebExtension URL pattern used to find an existing tab, for example *://example.com/*."
+  },
+  "commandSettingDescriptionOpenOrFocusContextualIdentity": {
+    "message": "需要新建标签页时所使用的 Firefox 身份。",
+    "description": "The Firefox identity used when a new tab must be created."
+  },
+  "commandSettingDescriptionOpenOrFocusMatchContainer": {
+    "message": "开启后，现有标签页必须同时属于所选 Firefox 身份才算匹配；关闭后将搜索所有身份。",
+    "description": "When enabled, existing tabs match only if they also belong to the selected Firefox identity. When disabled, all identities are searched."
   },
   "commandSettingDescriptionOpenOrFocusIndex": {
     "message": "新标签页的位置。留空时使用 Firefox 的默认位置。",
@@ -1513,6 +1585,18 @@
     "message": "Gesturefy 没有隐私模式的权限。点击此处了解更多信息。",
     "description": "Gesturefy does not have permission for incognito mode. Click here for more information."
   },
+  "commandErrorNotificationMessageContextualIdentityMissing": {
+    "message": "所选 Firefox 身份已不存在或不可用。",
+    "description": "The selected Firefox identity no longer exists or is unavailable."
+  },
+  "commandErrorNotificationMessageContextualIdentityPermissions": {
+    "message": "Gesturefy 没有在 Firefox 身份 Cookie 存储中打开标签页的权限。",
+    "description": "Gesturefy does not have permission to open tabs in Firefox identity cookie stores."
+  },
+  "commandErrorNotificationMessageContextualIdentityUnavailable": {
+    "message": "Gesturefy 无法在所选 Firefox 身份中打开链接。",
+    "description": "Gesturefy could not open the link in the selected Firefox identity."
+  },
   "commandBarTitle": {
     "message": "命令栏",
     "description": "Command bar"
@@ -1640,6 +1724,10 @@
   "permissionLabelBrowsingData": {
     "message": "浏览数据",
     "description": "Browsing data"
+  },
+  "permissionLabelCookies": {
+    "message": "Cookie",
+    "description": "Cookies and contextual cookie stores"
   },
   "toggleButtonOn": {
     "message": "开",

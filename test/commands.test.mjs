@@ -260,9 +260,12 @@ test("OpenOrFocusUrl settings and English/Simplified Chinese locales are registe
       settings: {
         targetUrl: "",
         matchPattern: "",
+        cookieStoreId: "firefox-default",
+        matchContainer: true,
         index: 0,
         focusWindow: true
       },
+      permissions: ["cookies"],
       group: "open"
     }
   );
@@ -275,6 +278,10 @@ test("OpenOrFocusUrl settings and English/Simplified Chinese locales are registe
       assert.equal(typeof locale[`commandSettingLabelOpenOrFocus${suffix}`]?.message, "string");
       assert.equal(typeof locale[`commandSettingDescriptionOpenOrFocus${suffix}`]?.message, "string");
     }
+    assert.equal(typeof locale.commandSettingLabelContextualIdentity?.message, "string");
+    assert.equal(typeof locale.commandSettingDescriptionOpenOrFocusContextualIdentity?.message, "string");
+    assert.equal(typeof locale.commandSettingLabelOpenOrFocusMatchContainer?.message, "string");
+    assert.equal(typeof locale.commandSettingDescriptionOpenOrFocusMatchContainer?.message, "string");
   }
 
   const settingTemplates = [...templates.matchAll(
@@ -283,7 +290,14 @@ test("OpenOrFocusUrl settings and English/Simplified Chinese locales are registe
   const settingNames = settingTemplates.map((template) => {
     return template.match(/\bname="([^"]+)"/)?.[1];
   });
-  assert.deepEqual(settingNames, ["targetUrl", "matchPattern", "index", "focusWindow"]);
+  assert.deepEqual(settingNames, [
+    "targetUrl",
+    "matchPattern",
+    "cookieStoreId",
+    "matchContainer",
+    "index",
+    "focusWindow"
+  ]);
 
   const indexTemplate = settingTemplates.find((template) => template.includes('name="index"'));
   assert.match(indexTemplate, /type="number"/);
